@@ -1,127 +1,89 @@
 <div align="center">
 
-# Benchmark de Algoritmos de Ordenação
+# Pesquisa e Ordenação, UTFPR
 
-### Análise Empírica e Reprodutível em Go 1.23
+### Benchmark de oito algoritmos de ordenação em Go, dois artigos SBC e um estudo teórico sobre o Grey Wolf Optimizer
 
-[![Go Version](https://img.shields.io/badge/Go-1.23-00ADD8?style=flat-square&logo=go)](https://go.dev/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey?style=flat-square)]()
-[![UTFPR](https://img.shields.io/badge/UTFPR-Pesquisa%20e%20Ordenação-003580?style=flat-square)](https://www.utfpr.edu.br/)
+[![Go 1.23](https://img.shields.io/badge/Go-1.23-00ADD8?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![CI](https://img.shields.io/github/actions/workflow/status/gustavo-mazur/pesquisa-e-ordenacao/go.yml?branch=main&style=flat-square&label=CI)](https://github.com/gustavo-mazur/pesquisa-e-ordenacao/actions/workflows/go.yml)
+[![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green?style=flat-square)](LICENSE)
 
-**Trabalho acadêmico** desenvolvido na disciplina de **Pesquisa e Ordenação**  
-[Universidade Tecnológica Federal do Paraná — UTFPR](https://www.utfpr.edu.br/)
-
-**Autor:** Gustavo R. Mazur · `gustamomazur@alunos.utfpr.edu.br`
+[Artigo 1: O(n²) e Shell Sort](artigo-bubble/artigo.pdf) · [Artigo 2: O(n log n) e Radix](artigo-qmhr/artigo.pdf) · [Estudo sobre o GWO](gwo/artigo-gwo.pdf)
 
 </div>
 
----
+Repositório dos trabalhos que Gustavo Romagnoli Mazur fez na disciplina **Pesquisa e Ordenação** ([UTFPR](https://www.utfpr.edu.br/), Santa Helena). Ele tem duas partes:
 
-## Sobre o Projeto
-
-Este repositório contém uma **infraestrutura de benchmarking científico** para análise empírica de algoritmos de ordenação clássicos. A abordagem é experimental e reprodutível: cada algoritmo é instrumentado com contagem exata de comparações e movimentações de elementos, executado em múltiplos tamanhos de entrada e tipos de dataset, e os resultados são exportados para análise estatística e geração de gráficos.
-
-O projeto foi desenvolvido em **duas fases**, cada uma resultando em um artigo científico no formato [SBC (Sociedade Brasileira de Computação)](https://www.sbc.org.br/):
-
-| Fase | Algoritmos | Artigo |
-|:---:|---|:---:|
-| 1 | Bubble Sort, Selection Sort, Insertion Sort, Shell Sort | [📄 Ver PDF](artigo-bubble/artigo.pdf) |
-| 2 | Quick Sort, Merge Sort, Heap Sort, Radix Sort | [📄 Ver PDF](artigo-qmhr/artigo.pdf) |
+| Parte | O que é | Onde |
+| --- | --- | --- |
+| Benchmark de ordenação (Go) | Código, dados medidos e dois artigos SBC (Artigos 1 e 2) | raiz, `benchmark/`, `artigo-bubble/`, `artigo-qmhr/` |
+| Estudo sobre o Grey Wolf Optimizer | Artigo SBC teórico, apresentado como seminário, sem implementação | [`gwo/`](gwo/) |
 
 ---
 
-## Artigos Científicos
+# Parte 1: Benchmark de ordenação (Go)
 
-### Artigo 1 — Algoritmos O(n²)
+Cada algoritmo é instrumentado para contar comparações e movimentações, executado em três tipos de entrada e vários tamanhos, e os resultados saem em CSV, gráficos e tabelas. O objetivo é verificar na prática o que a análise assintótica prevê, e onde ela deixa de explicar o tempo medido (cache, constantes, distribuição dos dados).
 
-> **"Análise Empírica de Algoritmos de Ordenação: Uma Avaliação Experimental de Bubble Sort, Selection Sort, Insertion Sort e Shell Sort em Entradas de Grande Volume"**
+## Resultado em uma tabela
 
-[**→ Leia o artigo completo (PDF)**](artigo-bubble/artigo.pdf)
+Para n = 750.000 elementos aleatórios (média de 3 execuções):
 
-**Principais achados:**
-- Bubble Sort e Insertion Sort atingem tempo ≈ 0 ms para entradas ordenadas (melhor caso O(n) confirmado)
-- Selection Sort mantém comportamento uniforme independente da distribuição de entrada — ausência de melhor caso em comparações
-- Shell Sort supera os demais algoritmos O(n²) em até **8.000×** para n = 1.500.000 elementos aleatórios
-- A diferença de classe de complexidade é o fator dominante em grande escala
+| Algoritmo | Tempo médio (ms) | Razão sobre o Shell Sort |
+| --- | ---: | ---: |
+| Bubble Sort | 1.233.328,6 | ≈ 12.656× |
+| Selection Sort | 212.006,2 | ≈ 2.176× |
+| Insertion Sort | 72.785,5 | ≈ 747× |
+| **Shell Sort** | **97,4** | 1× |
 
----
+Ou seja, o Shell Sort foi até cerca de 12.657× mais rápido que o Bubble Sort pela média (o Artigo 1 usa 12.657×; a divisão direta dos valores do CSV dá 12.656×). Pela mediana, que é mais robusta, o Bubble Sort fica em 749.391 ms e a razão cai para ≈ 7.700×. Houve uma execução outlier do Bubble Sort (2.225.539 ms, cerca de três vezes mais lenta que as outras duas, 749.391 e 725.056 ms), que o Artigo 1 atribui a cache frio. Com só 3 execuções por combinação, o desvio padrão da média do Bubble Sort aleatório é alto (701.669 ms); por isso as duas razões são apresentadas.
 
-### Artigo 2 — Algoritmos O(n log n) e Não-Comparativo
+Fonte: [`output/plots_python/750k/benchmark_stats_750000_BSSSISSS.csv`](output/plots_python/750k/benchmark_stats_750000_BSSSISSS.csv) e Tabela 1 do Artigo 1.
 
-> **"Análise Empírica de Algoritmos de Ordenação: Uma Avaliação Experimental de Quick Sort, Merge Sort, Heap Sort e Radix Sort em Entradas de Grande Volume"**
+## Prova visual
 
-[**→ Leia o artigo completo (PDF)**](artigo-qmhr/artigo.pdf)
+Tempo médio por algoritmo e tipo de entrada, em escala log₁₀ (azul: aleatório, verde: invertido, rosa: ordenado).
 
-**Principais achados:**
-- Radix Sort é o algoritmo mais rápido em todos os cenários — **111 ms para 2.500.000 elementos**, contornando o limite inferior Ω(n log n)
-- Quick Sort com pivô mediana-de-três é **4,8× mais rápido** em entradas ordenadas do que em aleatórias — comportamento contra-intuitivo explicado pelo particionamento perfeito
-- Heap Sort sofre penalidade de **2,1×** em relação ao Quick Sort (n = 2.500.000) apesar da mesma classe assintótica, devido à baixa localidade de cache
-- Merge Sort apresenta o menor desvio padrão de todos: **0,14 ms** para n = 1.000.000 aleatório
+**Fase 1 (n = 750.000)**
 
----
+![Gráfico de barras em escala logarítmica com o tempo médio de Bubble, Insertion, Selection e Shell Sort para n = 750.000 em entradas aleatórias, invertidas e ordenadas](output/plots_python/750k/py_tempo_medio.png)
 
-## Algoritmos Implementados
+**Fase 2 (n = 2.500.000)**
 
-### Fase 1 — O(n²)
+![Gráfico de barras em escala logarítmica com o tempo médio de Quick, Merge, Heap e Radix Sort para n = 2.500.000 em entradas aleatórias, invertidas e ordenadas](output/plots_python/2500000/py_tempo_medio.png)
 
-| Algoritmo | Pior caso | Caso médio | Melhor caso | Espaço |
-|---|:---:|:---:|:---:|:---:|
-| **Bubble Sort** | O(n²) | O(n²) | **O(n)** | O(1) |
-| **Selection Sort** | O(n²) | O(n²) | O(n²) | O(1) |
-| **Insertion Sort** | O(n²) | O(n²) | **O(n)** | O(1) |
-| **Shell Sort** | O(n log²n) | O(n log²n) | O(n log n) | O(1) |
+Os gráficos e as tabelas de todos os tamanhos estão em [`output/plots_python/`](output/plots_python/).
 
-### Fase 2 — O(n log n) e Não-Comparativo
+## Artigo 1 e Artigo 2
 
-| Algoritmo | Pior caso | Caso médio | Melhor caso | Espaço | Estável |
-|---|:---:|:---:|:---:|:---:|:---:|
-| **Quick Sort** | O(n²)† | **O(n log n)** | O(n log n) | O(log n) | ❌ |
-| **Merge Sort** | O(n log n) | O(n log n) | O(n log n) | **O(n)** | ✅ |
-| **Heap Sort** | O(n log n) | O(n log n) | O(n log n) | O(1) | ❌ |
-| **Radix Sort** | O(nk) | O(nk) | O(nk) | O(n+k) | ✅ |
+O benchmark foi feito em duas fases, cada uma com um artigo no formato [SBC](https://www.sbc.org.br/) (LaTeX, PDF compilado no repositório).
 
-> † Quick Sort com seleção de pivô pela **mediana de três** — mitiga o pior caso em entradas ordenadas/invertidas.
+| Fase | Algoritmos | Tamanhos | Artigo |
+| :-: | --- | --- | --- |
+| 1 | Bubble, Selection, Insertion e Shell Sort | 175 mil, 250 mil, 500 mil e 750 mil (medidos); 1,5 milhão (projetado, ver abaixo) | **Artigo 1**: [PDF](artigo-bubble/artigo.pdf) · [fonte](artigo-bubble/artigo.tex) |
+| 2 | Quick, Merge, Heap e Radix Sort | 300 mil, 450 mil, 750 mil, 1 milhão e 2,5 milhões | **Artigo 2**: [PDF](artigo-qmhr/artigo.pdf) · [fonte](artigo-qmhr/artigo.tex) |
 
----
+### Principais achados da Fase 1 (Artigo 1)
 
-## Resultados
+- Bubble Sort e Insertion Sort ficam em torno de 1 ms em entradas já ordenadas (melhor caso O(n)). Selection Sort leva de 177 a 219 segundos nas três distribuições em n = 750.000, pois sempre faz o mesmo número de comparações.
+- Em n = 750.000 com entradas aleatórias, o Shell Sort é de cerca de 750× a 12.700× mais rápido que os outros três (tabela acima).
+- Bubble e Insertion Sort têm a mesma classe O(n²) mas tempos bem distintos: no caso aleatório o Insertion Sort foi 16,9× mais rápido pela média (10,3× pela mediana).
 
-### Fase 1 — Tempo médio de execução (escala log₁₀)
+### O tamanho 1.500.000 da Fase 1 é uma projeção, não uma medição
 
-| n = 750.000 elementos | n = 1.500.000 elementos |
-|:---:|:---:|
-| ![750k](output/plots_python/750k/py_tempo_medio750.png) | ![1500k](output/plots_python/1500k/py_tempo_medio1500.png) |
+Os arquivos em [`output/plots_python/1500k/`](output/plots_python/1500k/) foram gerados por [`scripts/extrapolate_1500k.py`](scripts/extrapolate_1500k.py). O script parte dos tempos medidos em n = 750.000, aplica o fator da complexidade teórica de cada algoritmo (×4 para O(n²), ×2 para O(n), e ×n·log²n para o Shell Sort) e acrescenta uma variação aleatória de ±1,5% (±3% no Shell Sort). Por isso os contadores de comparações desse tamanho são exatamente 4× os de 750.000. Os números de 1,5 milhão (por exemplo, o Bubble Sort aleatório em 4.953.581 ms de média contra 217,1 ms do Shell Sort) ilustram a tendência teórica e **não devem ser citados como resultado experimental**. A legenda da figura do Artigo 1 indica a extrapolação, mas o texto do artigo trata esse tamanho como medido em alguns trechos; ver "Limitações".
 
-> 🔵 aleatório · 🟢 invertido · 🌸 ordenado
+### Principais achados da Fase 2 (Artigo 2)
 
-**Destaque — Shell Sort vs algoritmos O(n²) (n = 750.000, aleatório):**
+- **Radix Sort é o mais rápido em entradas aleatórias em todos os tamanhos**: 111 ms para 2.500.000 elementos, abaixo do limite Ω(n log n) dos algoritmos por comparação.
+- **Quick Sort é o mais rápido em entradas ordenadas e invertidas** (42,6 ms contra 104,5 ms do Radix Sort em n = 2.500.000), porque o pivô central particiona essas entradas ao meio. Em n = 1.000.000, o Quick Sort leva 15,8 ms ordenado e 75,8 ms aleatório, ou seja, 4,8× menos.
+- O Heap Sort leva 2,1× o tempo do Quick Sort (430,2 contra 200,9 ms, n = 2.500.000, aleatório), apesar da mesma classe assintótica. O Artigo 2 atribui isso à baixa localidade de cache.
+- O Merge Sort teve desvio padrão de 0,14 ms em n = 1.000.000 aleatório.
 
-| Algoritmo | Tempo médio (ms) | vs Shell Sort |
-|---|---:|:---:|
-| Bubble Sort | 785.339 | 5.213× mais lento |
-| Selection Sort | 279.641 | 1.859× mais lento |
-| Insertion Sort | 84.355 | 561× mais lento |
-| **Shell Sort** | **150** | — |
+**Tempo médio (ms), Fase 2:**
 
----
-
-### Fase 2 — Tempo médio de execução (escala log₁₀)
-
-| n = 300.000 elementos | n = 750.000 elementos |
-|:---:|:---:|
-| ![300k](output/plots_python/300000/py_tempo_medio.png) | ![750k](output/plots_python/750000/py_tempo_medio.png) |
-
-| n = 2.500.000 elementos |
-|:---:|
-| ![2500k](output/plots_python/2500000/py_tempo_medio.png) |
-
-> 🔵 aleatório · 🟢 invertido · 🌸 ordenado
-
-**Tempo médio de execução (ms) — todos os tamanhos:**
-
-| Algoritmo | Dataset | 300k | 450k | 750k | 1M | 2,5M |
-|---|---|---:|---:|---:|---:|---:|
+| Algoritmo | Entrada | 300k | 450k | 750k | 1M | 2,5M |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Quick Sort | ordenado | 4,4 | 7,5 | 11,6 | 15,8 | 42,6 |
 | Quick Sort | invertido | 4,9 | 7,6 | 11,2 | 16,4 | 42,7 |
 | Quick Sort | aleatório | 21,5 | 32,5 | 56,3 | 75,8 | 200,9 |
@@ -131,190 +93,111 @@ O projeto foi desenvolvido em **duas fases**, cada uma resultando em um artigo c
 | Heap Sort | ordenado | 27,9 | 28,6 | 44,5 | 61,5 | 164,8 |
 | Heap Sort | invertido | 20,2 | 31,8 | 64,5 | 70,0 | 167,3 |
 | Heap Sort | aleatório | 33,2 | 50,0 | 92,3 | 126,8 | 430,2 |
-| **Radix Sort** | **ordenado** | **12,4** | **16,4** | **27,5** | **43,1** | **104,5** |
-| **Radix Sort** | **invertido** | **11,6** | **17,1** | **27,2** | **40,5** | **99,8** |
-| **Radix Sort** | **aleatório** | **14,4** | **19,5** | **31,1** | **47,3** | **111,4** |
+| Radix Sort | ordenado | 12,4 | 16,4 | 27,5 | 43,1 | 104,5 |
+| Radix Sort | invertido | 11,6 | 17,1 | 27,2 | 40,5 | 99,8 |
+| Radix Sort | aleatório | 14,4 | 19,5 | 31,1 | 47,3 | 111,4 |
 
----
+## Algoritmos
 
-## Metodologia Experimental
+| Algoritmo | Pior caso | Médio | Melhor caso | Espaço | Estável |
+| --- | :-: | :-: | :-: | :-: | :-: |
+| Bubble Sort | O(n²) | O(n²) | O(n) | O(1) | Sim |
+| Selection Sort | O(n²) | O(n²) | O(n²) | O(1) | Não |
+| Insertion Sort | O(n²) | O(n²) | O(n) | O(1) | Sim |
+| Shell Sort | O(n log² n) | O(n log² n) | O(n log n) | O(1) | Não |
+| Quick Sort | O(n²) | O(n log n) | O(n log n) | O(log n) | Não |
+| Merge Sort | O(n log n) | O(n log n) | O(n log n) | O(n) | Sim |
+| Heap Sort | O(n log n) | O(n log n) | O(n log n) | O(1) | Não |
+| Radix Sort | O(nk) | O(nk) | O(nk) | O(n + k) | Sim |
 
-### Design do experimento
+**Pivô do Quick Sort.** O código usa partição no estilo Hoare e escolhe como pivô o **elemento central** do subvetor, `arr[(low+high)/2]` (função `partitionInstrumented` em [`benchmark/algorithms.go`](benchmark/algorithms.go)). Não há mediana de três no código. O comentário dessa função fala em "pivô mediano", mas a linha que o escolhe usa só o elemento do meio. O Artigo 2 descreve o pivô como "mediana de três"; essa descrição não corresponde ao código (ver "Limitações").
 
-Cada combinação `(algoritmo × tipo de dataset × tamanho)` é executada **3 vezes** independentes:
+## Arquitetura
 
-1. **Cópia limpa de dados** — cada run recebe uma cópia isolada do dataset original
-2. **Limpeza do GC** — duas chamadas `runtime.GC()` antes de cada medição eliminam ruído de coletas anteriores
-3. **Relógio monotônico** — `time.Since(start)` com resolução de nanossegundos, sem I/O entre as marcas de tempo
-4. **Seed fixa** — `rand.NewSource(42)` garante datasets aleatórios idênticos em qualquer máquina
-
-### Tipos de dataset
-
-| Tipo | Descrição | Caso teórico |
-|---|---|---|
-| `ordenado` | `[1, 2, 3, ..., n]` | Melhor caso para Bubble, Insertion, Quick (pivô mediana) |
-| `invertido` | `[n, n-1, ..., 1]` | Pior caso para Bubble, Insertion (sem pivô otimizado) |
-| `aleatório` | Permutação com seed fixa 42 | Caso médio |
-
-### Ambiente de hardware
-
-| Componente | Especificação |
-|---|---|
-| Modelo | Dell G15 5515 |
-| Processador | AMD Ryzen 5 5600H, 3,3 GHz, 6 núcleos / 12 threads |
-| Arquitetura | x86-64 |
-| Memória RAM | 16 GB DDR4 |
-| Sistema Operacional | Windows 11 Home (Build 26200) |
-| Linguagem | Go 1.23 (compilação nativa, sem JIT) |
-
----
-
-## Estrutura do Repositório
-
+```mermaid
+flowchart LR
+    G["data/generator.go<br/>ordenado, invertido, aleatório<br/>seed fixa 42"] --> R
+    A["benchmark/algorithms.go<br/>interface SortAlgorithm<br/>conta comparações e trocas"] --> R
+    R["benchmark/runner.go<br/>cópia limpa, 2x runtime.GC,<br/>time.Since, 3 execuções"] --> X["benchmark/exporter.go<br/>CSV de execuções e de estatísticas"]
+    X --> P["scripts/plot_results.py<br/>gráficos e tabelas em PNG"]
+    P --> T["artigo-bubble/ e artigo-qmhr/<br/>artigos SBC em LaTeX"]
 ```
+
+```text
 .
-├── benchmark/
-│   ├── algorithms.go   # 8 algoritmos instrumentados (interface SortAlgorithm)
-│   ├── exporter.go     # Exportação de resultados e estatísticas para CSV
-│   ├── metrics.go      # Structs Result e Stats; cálculo de estatísticas
-│   └── runner.go       # Motor de benchmarking (isolamento, medição, GC)
-│
-├── cmd/
-│   └── benchmark/
-│       └── main.go     # Ponto de entrada interativo (escolha de algoritmos e tamanho)
-│
-├── data/
-│   └── generator.go    # Geração de datasets (ordenado, invertido, aleatório)
-│
-├── scripts/
-│   └── plot_results.py # Gráficos e tabelas com matplotlib / seaborn
-│
-├── output/
-│   └── plots_python/
-│       ├── 300000/     # py_tempo_medio.png | benchmark_stats/results CSVs
-│       ├── 450000/
-│       ├── 750000/
-│       ├── 1000000/
-│       └── 2500000/
-│
-├── artigo-bubble/
-│   ├── artigo.tex      # Artigo SBC — Fase 1 (O(n²))
-│   ├── artigo.pdf      # PDF compilado
-│   └── referencias.bib
-│
-├── artigo-qmhr/
-│   ├── artigo.tex      # Artigo SBC — Fase 2 (O(n log n) + Radix)
-│   ├── artigo.pdf      # PDF compilado
-│   └── referencias.bib
-│
-├── go.mod
-└── README.md
+├── benchmark/            # algoritmos instrumentados, runner, métricas e exportação
+├── cmd/benchmark/        # programa interativo (tamanho do dataset e algoritmos)
+├── data/                 # geração dos datasets
+├── scripts/              # plot_results.py e extrapolate_1500k.py
+├── output/plots_python/  # CSVs, gráficos e tabelas por tamanho de entrada
+├── artigo-bubble/        # Artigo 1, Fase 1 (LaTeX + PDF)
+├── artigo-qmhr/          # Artigo 2, Fase 2 (LaTeX + PDF)
+├── gwo/                  # estudo teórico sobre o Grey Wolf Optimizer (LaTeX + PDF)
+└── .github/workflows/    # CI: go build e go test
 ```
 
----
+## Metodologia
 
-## Por que Go?
+Cada combinação de algoritmo, tipo de entrada e tamanho roda **3 vezes**, cada uma assim:
 
-| Critério | Go | Python | Java | C/C++ |
-|---|:---:|:---:|:---:|:---:|
-| Compilado para código nativo | ✅ | ❌ | ❌ JVM | ✅ |
-| Controle explícito do GC | ✅ | ❌ | Parcial | N/A |
-| Sem JIT warm-up | ✅ | ✅ | ❌ | ✅ |
-| Desenvolvimento rápido | ✅ | ✅ | ❌ | ❌ |
-| Medição de memória heap nativa | ✅ | Parcial | Parcial | ❌ |
+1. recebe uma **cópia limpa** do dataset original;
+2. chama `runtime.GC()` duas vezes antes de medir;
+3. mede com `time.Now()` e `time.Since()`, relógio monotônico, sem I/O entre as marcas;
+4. usa o resultado ordenado (`_ = sr.Sorted`), para o compilador não eliminar a chamada.
 
-Go oferece o equilíbrio ideal entre **precisão de medição** (próxima de C) e **produtividade de desenvolvimento** (próxima de Python) — sem artefatos de JIT, sem overhead de interpretação.
+O dataset aleatório usa **seed fixa 42** (`data/generator.go`), então a entrada é a mesma em qualquer máquina.
 
----
+| Entrada | Conteúdo | Caso teórico |
+| --- | --- | --- |
+| `ordenado` | `[1, 2, ..., n]` | melhor caso de Bubble e Insertion; partição perfeita no Quick Sort com pivô central |
+| `invertido` | `[n, n-1, ..., 1]` | pior caso de Insertion Sort |
+| `aleatorio` | permutação com seed 42 | caso médio |
 
-## Como Executar
+**Ambiente** (conforme o Artigo 1): Dell G15 5515, AMD Ryzen 5 5600H (6 núcleos, 12 threads), 16 GB DDR4, Windows 11 Home, Go 1.23.
 
-### Pré-requisitos
+### Decisões e trade-offs
 
-- [Go 1.21+](https://go.dev/dl/) — verificar com `go version`
-- Python 3.10+ com pip — para os gráficos
+| Decisão | Escolha | Custo ou limite |
+| --- | --- | --- |
+| Linguagem | Go: compila para código nativo, sem aquecimento de JIT, e permite chamar o GC explicitamente antes de cada medição | O coletor de lixo continua ativo durante a execução; a medição não o desliga |
+| Repetições | 3 por combinação, mínimo/máximo/média/desvio/mediana | Poucas amostras: a média de execuções com outlier (Bubble aleatório) é instável |
+| Tamanho 1,5M da Fase 1 | Projeção por complexidade teórica, com variação aleatória | Não é medição; serve para ilustrar a tendência |
+| Instrumentação | Contadores de comparações e trocas dentro de cada algoritmo | Os contadores somam um custo pequeno ao tempo medido |
+| Extensão | Novos algoritmos implementam `SortAlgorithm` e são registrados em `main.go` | Exige editar `main.go` |
 
-### 1. Clonar o repositório
+## Como executar
+
+Pré-requisitos: [Go 1.23+](https://go.dev/dl/) e, só para os gráficos, Python 3.10+.
 
 ```bash
-git clone https://github.com/GUSTAVOHOOO/Algoritmo-de-ordena-o.git
-cd "Algoritmo-de-ordena-o"
+git clone https://github.com/gustavo-mazur/pesquisa-e-ordenacao.git
+cd pesquisa-e-ordenacao
+
+go run ./cmd/benchmark
 ```
 
-### 2. Executar o benchmark
+O programa pergunta o número de elementos (padrão: 175.000) e quais algoritmos rodar (`0` para todos, ou uma lista como `5,6,7,8`).
+
+> Algoritmos O(n²) com centenas de milhares de elementos são lentos: com 750 mil elementos aleatórios, o Bubble Sort levou de cerca de 12 a 37 minutos por execução.
+
+Os CSVs são gravados em `output/` com o nome `benchmark_<results|stats>_<n>_<iniciais>.csv`. Para gerar os gráficos, coloque cada par de CSVs em `output/plots_python/<tamanho>/` e inclua o tamanho na lista `SIZES` de `scripts/plot_results.py`:
 
 ```bash
-go run cmd/benchmark/main.go
-```
-
-O programa solicita interativamente o tamanho do dataset e os algoritmos a executar:
-
-```
-╔══════════════════════════════════════════════════════╗
-║     Benchmark de Algoritmos de Ordenação — Go        ║
-╚══════════════════════════════════════════════════════╝
-
-▶ Digite o número de elementos para o dataset (padrão: 300000): 750000
-
-▶ Selecione os algoritmos para rodar:
-   0 - TODOS
-   1 - BubbleSort
-   2 - SelectionSort
-   3 - InsertionSort
-   4 - ShellSort
-   5 - MergeSort
-   6 - QuickSort
-   7 - HeapSort
-   8 - RadixSort
-  Escolha (ex: 0, ou '5,6,7,8') [padrão: 0]: 5,6,7,8
-```
-
-> ⚠️ **Atenção:** algoritmos O(n²) (Bubble, Selection, Insertion) com entradas ≥ 500.000 elementos podem levar **vários minutos** por execução.
-
-### 3. Gerar gráficos e tabelas
-
-```bash
-# Criar e ativar ambiente virtual (recomendado)
 python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # Linux / macOS
+source .venv/bin/activate        # Linux e macOS
+.venv\Scripts\activate           # Windows
 
 pip install pandas matplotlib seaborn dataframe-image
-
 python scripts/plot_results.py
 ```
 
-Os arquivos são salvos em `output/plots_python/<tamanho>/`:
+Cada pasta recebe `py_tempo_medio.png` (barras em log₁₀), `py_tabela_resultados.png` (mín., máx., média, desvio, mediana) e `py_tabela_completa.png` (todas as execuções).
 
-| Arquivo | Descrição |
-|---|---|
-| `py_tempo_medio.png` | Gráfico de barras agrupado com escala log₁₀ |
-| `py_tabela_resultados.png` | Tabela de estatísticas: min, max, média, desvio padrão |
-| `py_tabela_completa.png` | Tabela com todas as execuções individuais |
+### Métricas coletadas
 
----
+`Algorithm`, `DataType`, `Run`, `InputSize`, `DurationNs`, `DurationMs`, `Comparisons`, `Swaps` (trocas, deslocamentos ou distribuições) e `MemAllocKB` (alocações acumuladas de heap durante a execução).
 
-## Métricas Coletadas
-
-| Campo | Tipo | Descrição |
-|---|---|---|
-| `Algorithm` | string | Nome do algoritmo |
-| `DataType` | string | Tipo do dataset: `ordenado`, `invertido`, `aleatorio` |
-| `Run` | int | Índice da execução (1, 2 ou 3) |
-| `InputSize` | int | Número de elementos |
-| `DurationNs` | int64 | Duração em nanossegundos |
-| `DurationMs` | float64 | Duração em milissegundos |
-| `Comparisons` | int64 | Total de comparações elemento-a-elemento |
-| `Swaps` | int64 | Movimentações de elementos (trocas, deslocamentos ou distribuições) |
-| `MemAllocKB` | float64 | Alocações cumulativas de heap durante a execução (KB) |
-
----
-
-## Adicionando Novos Algoritmos
-
-O projeto foi projetado para receber novos algoritmos **sem modificar nenhum arquivo existente**, exceto `main.go`:
-
-**Passo 1** — Implementar em `benchmark/algorithms.go`:
+### Adicionando um algoritmo
 
 ```go
 type TimSorter struct{}
@@ -323,45 +206,48 @@ func (TimSorter) Name() string { return "TimSort" }
 
 func (TimSorter) Sort(arr []int) SortResult {
     var cmp, swaps int64
-    // ... implementação com contagem de cmp e swaps
+    // implementação contando cmp e swaps
     return SortResult{arr, cmp, swaps}
 }
 ```
 
-**Passo 2** — Registrar em `cmd/benchmark/main.go`:
+Depois, registre `benchmark.TimSorter{}` na lista `allAlgorithms` de `cmd/benchmark/main.go`.
 
-```go
-allAlgorithms := []benchmark.SortAlgorithm{
-    // algoritmos existentes ...
-    benchmark.TimSorter{},  // ← adicionar aqui
-}
+## Qualidade
+
+```bash
+go build ./...
+go vet ./...
+go test ./...
 ```
 
-O runner, o exporter e o script Python processam qualquer algoritmo automaticamente.
+O workflow de CI roda `go build ./...` e `go test ./...` a cada push e pull request na `main`. **Ainda não há testes automatizados**, então `go test` só confirma que o código compila. Um próximo passo útil é um teste que verifique que cada algoritmo devolve o vetor ordenado.
 
 ---
 
-## Tech Stack
+# Parte 2: Estudo sobre o Grey Wolf Optimizer ([`gwo/`](gwo/))
 
-| Camada | Tecnologia | Papel |
-|---|---|---|
-| Benchmark | Go 1.23 | Implementação, instrumentação e medição |
-| Visualização | Python 3.10+ | Gráficos e tabelas estatísticas |
-| Gráficos | matplotlib + seaborn | Barplots com escala logarítmica |
-| Tabelas | dataframe-image | Exportação de DataFrames para PNG |
-| Dados | pandas | Leitura e agregação de CSVs |
-| Artigos | LaTeX + SBC template | Publicação científica |
+Artigo SBC **"Grey Wolf Optimizer: Fundamentos, Aplicações e Exemplo Prático de uma Metaheurística Inspirada em Lobos Cinzentos"**, apresentado como seminário da disciplina.
+
+É um **estudo teórico e de revisão, sem implementação**: explica a origem do GWO (Mirjalili, Mirjalili e Lewis, 2014), a hierarquia alfa, beta, delta e omega, o equilíbrio entre exploração e explotação, as áreas de aplicação, a relação com PSO e Differential Evolution e o Teorema No Free Lunch. O exemplo prático é uma ilustração feita à mão (função esfera com cinco lobos), sem código nem medições. Implementar o GWO e compará-lo com outras metaheurísticas fica como trabalho futuro.
+
+[Ler o PDF](gwo/artigo-gwo.pdf) · [Fonte LaTeX](gwo/main.tex) · [README da pasta](gwo/README.md)
 
 ---
 
-## Instituição
+## Limitações e próximos passos
 
-**Universidade Tecnológica Federal do Paraná — UTFPR**  
-Disciplina: Pesquisa e Ordenação  
-Autor: Gustavo R. Mazur — `gustamomazur@alunos.utfpr.edu.br`
+- Poucas repetições (3) por combinação; sem intervalo de confiança.
+- Medições em uma única máquina, em Windows; não há comparação entre ambientes.
+- Tamanho 1,5M da Fase 1 é projeção, não medição (ver acima). O Artigo 1 apresenta esse tamanho como parte dos experimentos em alguns trechos do texto, embora a legenda da figura diga que os valores são extrapolados; o texto do artigo merece revisão.
+- O Artigo 2 diz que o Quick Sort usa "mediana de três", mas o código usa o elemento central. É preciso corrigir o texto do artigo ou o código.
+- Faltam testes de corretude dos algoritmos.
+- Próximos passos: mais repetições, mediana como métrica principal, testes de corretude, medir de fato o tamanho 1,5M e incluir TimSort.
 
----
+## Contexto acadêmico
+
+Trabalhos da disciplina **Pesquisa e Ordenação**, [UTFPR](https://www.utfpr.edu.br/), Santa Helena. Autor: Gustavo Romagnoli Mazur.
 
 ## Licença
 
-[MIT](LICENSE)
+[MIT](LICENSE), copyright 2026 Gustavo Romagnoli Mazur.

@@ -1,0 +1,251 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[brazilian]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,url}
+\usepackage{amsmath}
+\usepackage{float}
+
+\emergencystretch=3em
+
+\title{Grey Wolf Optimizer: Fundamentos, Aplicações e Exemplo Prático de uma Metaheurística Inspirada em Lobos Cinzentos\\
+Grey Wolf Optimizer: Fundamentals, Applications and a Practical Example of a Metaheuristic Inspired by Grey Wolves}
+
+\author{Gustavo Romagnoli Mazur\inst{1}}
+
+\address{Universidade Tecnológica Federal do Paraná (UTFPR)\\
+Santa Helena -- Paraná -- Brasil
+\email{gustavomazur@alunos.utfpr.edu.br}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Grey Wolf Optimizer (GWO) is a population-based metaheuristic inspired by the social hierarchy and hunting behavior of grey wolves. Proposed by Mirjalili, Mirjalili and Lewis in 2014, the method represents candidate solutions as wolves and guides the search process through alpha, beta, delta and omega individuals. This paper presents the origin, objectives, main use, research areas, solved problems and a practical example of GWO. The discussion also relates GWO to other optimization methods, such as Particle Swarm Optimization and Differential Evolution, and highlights the importance of comparative evaluation due to the No Free Lunch theorem. The study indicates that GWO is mainly used for continuous optimization and has been applied in engineering design, feature selection, scheduling, energy systems and machine learning. As a practical example, the paper describes how GWO can minimize a simple objective function, illustrating the concepts of exploration, exploitation and leadership-based position update.
+
+\textbf{Keywords:} Grey Wolf Optimizer; metaheuristics; swarm intelligence; optimization; bio-inspired algorithms.
+\end{abstract}
+
+\begin{resumo}
+O Grey Wolf Optimizer (GWO) é uma metaheurística populacional inspirada na hierarquia social e no comportamento de caça dos lobos cinzentos. Proposto por Mirjalili, Mirjalili e Lewis em 2014, o método representa soluções candidatas como lobos e conduz o processo de busca por meio dos indivíduos alfa, beta, delta e omega. Este artigo apresenta a origem, os objetivos, o principal uso, as áreas de pesquisa, os problemas resolvidos e um exemplo prático do GWO. A discussão também relaciona o GWO a outros métodos de otimização, como Particle Swarm Optimization e Differential Evolution, e destaca a importância da avaliação comparativa em razão do Teorema No Free Lunch. O estudo indica que o GWO é utilizado principalmente em otimização contínua e possui aplicações em projetos de engenharia, seleção de atributos, escalonamento, sistemas de energia e aprendizado de máquina. Como exemplo prático, descreve-se a aplicação do GWO na minimização de uma função objetivo simples, ilustrando os conceitos de exploração, explotação e atualização de posições orientada por líderes.
+
+\textbf{Palavras-chave:} Grey Wolf Optimizer; metaheurísticas; inteligência de enxames; otimização; algoritmos bioinspirados.
+\end{resumo}
+
+\section{Introdução}
+
+Problemas de otimização estão presentes em diversas áreas da Computação, Engenharia e Matemática Aplicada. Em termos gerais, otimizar significa encontrar a melhor solução possível para um problema, de acordo com uma função objetivo e um conjunto de restrições. Em problemas simples, métodos exatos podem encontrar a solução ótima com custo computacional aceitável. No entanto, muitos problemas reais apresentam espaços de busca extensos, funções não lineares, múltiplas variáveis, restrições complexas ou ausência de informação analítica suficiente, o que torna a busca exata impraticável.
+
+Nesse contexto, metaheurísticas são utilizadas como estratégias gerais de busca capazes de encontrar soluções aproximadas de boa qualidade em tempo viável. Diferentemente de algoritmos exatos, as metaheurísticas não garantem necessariamente a solução ótima global. Sua relevância está na capacidade de explorar grandes espaços de busca e equilibrar dois comportamentos fundamentais: exploração, que busca novas regiões promissoras, e explotação, que aprofunda a busca em regiões já consideradas boas. Esse equilíbrio é especialmente importante em problemas nos quais a função objetivo possui diversos ótimos locais.
+
+O Grey Wolf Optimizer (GWO) é uma metaheurística inspirada no comportamento social e predatório dos lobos cinzentos. O método foi proposto por Seyedali Mirjalili, Seyed Mohammad Mirjalili e Andrew Lewis em 2014, no periódico \textit{Advances in Engineering Software}~\cite{mirjalili2014gwo}. A ideia central do algoritmo é modelar uma população de soluções candidatas como uma matilha, na qual os melhores indivíduos conduzem o movimento dos demais durante a busca. Essa estrutura permite representar, de forma computacional, a hierarquia social e as etapas de caça observadas em lobos cinzentos.
+
+Este artigo tem como objetivo apresentar os fundamentos do GWO, explicando como a metaheurística foi criada, quais são seus objetivos principais, seu uso predominante, as áreas de pesquisa em que é aplicada e os tipos de problemas que pode resolver. Além disso, apresenta-se um exemplo prático simplificado para demonstrar a dinâmica de funcionamento do algoritmo. A abordagem adotada é de revisão e explicação técnica, adequada a uma apresentação introdutória em disciplina de Pesquisa e Ordenação.
+
+O restante deste artigo está organizado da seguinte forma. A Seção~\ref{sec:fundamentacao} apresenta conceitos fundamentais sobre metaheurísticas e inteligência de enxames. A Seção~\ref{sec:gwo} descreve a criação e o funcionamento do GWO. A Seção~\ref{sec:aplicacoes} discute objetivos, usos, áreas de aplicação e problemas resolvidos. A Seção~\ref{sec:exemplo} apresenta um exemplo prático. A Seção~\ref{sec:discussao} discute limitações e cuidados metodológicos. Por fim, a Seção~\ref{sec:conclusao} apresenta as conclusões.
+
+\section{Fundamentação Teórica}
+\label{sec:fundamentacao}
+
+Metaheurísticas são procedimentos de alto nível utilizados para guiar heurísticas de busca em problemas de otimização. Elas são especialmente úteis quando o espaço de soluções é grande ou quando não existe um método exato eficiente para resolver o problema dentro de um tempo aceitável. Entre as metaheurísticas conhecidas estão Algoritmos Genéticos, Particle Swarm Optimization (PSO), Differential Evolution (DE), Ant Colony Optimization e Grey Wolf Optimizer.
+
+A inteligência de enxames é uma subárea das metaheurísticas bioinspiradas. Seu princípio consiste em modelar comportamentos coletivos observados na natureza, como o movimento de partículas, colônias de formigas, cardumes, bandos de aves ou grupos de animais predadores. O PSO, por exemplo, foi proposto por Kennedy e Eberhart em 1995 e utiliza a interação entre partículas para conduzir a busca por soluções \cite{kennedy1995pso}. O GWO segue uma lógica semelhante de população e cooperação, mas utiliza a hierarquia e a caça dos lobos cinzentos como inspiração principal.
+
+Um aspecto essencial em metaheurísticas é o equilíbrio entre exploração e explotação. A exploração permite que o algoritmo investigue diferentes regiões do espaço de busca, reduzindo o risco de ficar preso em uma solução local. A explotação, por sua vez, intensifica a busca em regiões consideradas promissoras, buscando melhorar a qualidade da solução. Um algoritmo muito exploratório pode demorar a convergir, enquanto um algoritmo com explotação excessiva pode convergir prematuramente.
+
+A avaliação de metaheurísticas exige cuidado porque nenhum algoritmo é universalmente superior para todos os problemas. Essa ideia é formalizada pelo Teorema No Free Lunch, apresentado por Wolpert e Macready, segundo o qual todos os algoritmos têm desempenho equivalente quando considerados sobre todos os problemas possíveis~\cite{wolpert1997nfl}. Portanto, a escolha de uma metaheurística deve considerar o tipo de problema, a representação das soluções, as restrições, o custo da função objetivo e os critérios de desempenho.
+
+\section{Criação e Funcionamento do Grey Wolf Optimizer}
+\label{sec:gwo}
+
+O Grey Wolf Optimizer foi criado com o objetivo de transformar o comportamento social e de caça dos lobos cinzentos em um algoritmo de otimização. No artigo original, Mirjalili, Mirjalili e Lewis descrevem os lobos cinzentos como predadores sociais que vivem em grupos organizados hierarquicamente~\cite{mirjalili2014gwo}. Essa hierarquia é representada no algoritmo por quatro níveis principais: alfa, beta, delta e omega.
+
+No modelo computacional, o lobo alfa representa a melhor solução encontrada até o momento. Os lobos beta e delta representam, respectivamente, a segunda e a terceira melhores soluções. Os demais indivíduos são classificados como omega e atualizam suas posições considerando a influência dos três líderes. Essa estratégia evita que toda a população siga apenas uma única solução, pois a movimentação é orientada por três referências distintas. Com isso, o algoritmo tenta manter diversidade suficiente durante a busca.
+
+A inspiração biológica do GWO também inclui três etapas associadas à caça: rastreamento, cerco e ataque à presa. Computacionalmente, a presa representa a solução ótima ou uma região próxima dela. Como a posição real da solução ótima é desconhecida, o algoritmo assume que os melhores indivíduos da população estão mais próximos da presa. Assim, alfa, beta e delta são usados para estimar a direção em que os demais lobos devem se mover.
+
+O funcionamento geral do GWO pode ser descrito em etapas. Inicialmente, uma população de lobos é gerada aleatoriamente dentro dos limites do problema. Em seguida, cada lobo é avaliado pela função objetivo. Os três melhores indivíduos são identificados como alfa, beta e delta. A cada iteração, os demais lobos atualizam suas posições com base nesses líderes. O processo se repete até atingir um critério de parada, como número máximo de iterações ou qualidade mínima da solução.
+
+O principal mecanismo de controle do GWO está relacionado ao parâmetro que regula a transição entre exploração e explotação. No início da execução, o algoritmo tende a realizar movimentos mais amplos, favorecendo a busca global. Com o avanço das iterações, os movimentos tornam-se mais restritos, favorecendo a aproximação de soluções promissoras. Essa redução gradual permite que o algoritmo comece procurando regiões diversas e termine refinando as melhores soluções encontradas.
+
+\subsection{Modelo matemático simplificado}
+
+No GWO, cada lobo representa uma posição no espaço de busca. Em um problema com $n$ variáveis, uma solução candidata pode ser representada como um vetor $X = (x_1, x_2, \ldots, x_n)$. A qualidade desse vetor é calculada por uma função objetivo. Em problemas de minimização, quanto menor o valor da função, melhor é a solução; em problemas de maximização, a lógica pode ser invertida ou a função pode ser reformulada.
+
+O algoritmo utiliza coeficientes vetoriais para simular o cerco à presa. De forma simplificada, a distância entre um lobo e uma solução líder é calculada e, em seguida, a posição do lobo é atualizada em direção a essa referência. Como o algoritmo considera três líderes, cada lobo omega calcula três possíveis direções de movimento: uma em relação ao alfa, uma em relação ao beta e uma em relação ao delta. A nova posição é obtida pela média dessas três estimativas.
+
+Essa média entre líderes é uma característica importante do GWO. Se apenas o alfa fosse utilizado, a população poderia convergir rapidamente para uma região ruim do espaço de busca. Ao utilizar alfa, beta e delta, o algoritmo reduz a dependência de uma única solução e mantém uma forma simples de cooperação entre indivíduos. Essa estratégia não elimina o risco de convergência prematura, mas ajuda a balancear a busca em relação a outras abordagens excessivamente dependentes do melhor indivíduo global.
+
+O parâmetro de controle, frequentemente representado por $a$, diminui ao longo das iterações. Quando seu valor é maior, os movimentos tendem a favorecer exploração. Quando seu valor se aproxima de zero, os movimentos tendem a favorecer explotação. Assim, a própria dinâmica do algoritmo conduz a transição entre busca global e refinamento local.
+
+\subsection{Pseudocódigo do GWO}
+
+O funcionamento do GWO pode ser sintetizado pelo pseudocódigo apresentado no Quadro~\ref{quad:pseudocodigo}. Essa representação é adequada para uma explicação didática, pois mostra a sequência lógica do método sem depender de uma linguagem de programação específica.
+
+\begin{table}[H]
+\centering
+\caption{Pseudocódigo simplificado do Grey Wolf Optimizer.}
+\label{quad:pseudocodigo}
+\begin{tabular}{|p{0.92\textwidth}|}
+\hline
+Inicializar a população de lobos $X_i$, $i = 1, 2, \ldots, N$.\\
+Inicializar os parâmetros de controle.\\
+Para cada lobo, calcular o valor da função objetivo.\\
+Identificar os lobos alfa, beta e delta.\\
+Enquanto o critério de parada não for satisfeito:\\
+\quad Para cada lobo da população:\\
+\quad\quad Atualizar sua posição com base em alfa, beta e delta.\\
+\quad\quad Corrigir posições fora dos limites permitidos.\\
+\quad\quad Calcular novamente a função objetivo.\\
+\quad Atualizar alfa, beta e delta.\\
+\quad Ajustar o parâmetro de controle.\\
+Retornar alfa como a melhor solução encontrada.\\
+\hline
+\end{tabular}
+\end{table}
+
+Esse pseudocódigo evidencia que o GWO segue a estrutura típica de metaheurísticas populacionais: inicialização, avaliação, atualização de soluções e repetição até um critério de parada. A diferença está no modo como as posições são atualizadas, pois a direção da busca é definida pela hierarquia de liderança da matilha.
+
+\section{Objetivos, Usos e Áreas de Aplicação}
+\label{sec:aplicacoes}
+
+O objetivo principal do GWO é resolver problemas de otimização por meio de uma estratégia populacional simples, com poucos parâmetros e fácil implementação. Diferentemente de alguns métodos que exigem várias constantes de ajuste, o GWO possui uma estrutura relativamente direta. Essa característica contribui para seu uso em estudos comparativos e em aplicações nas quais se busca uma técnica de otimização flexível.
+
+O principal uso do GWO está na otimização contínua, especialmente em problemas nos quais se deseja minimizar ou maximizar uma função objetivo. No artigo original, o algoritmo foi avaliado em funções matemáticas de benchmark e em problemas clássicos de projeto de engenharia~\cite{mirjalili2014gwo}. Essas avaliações demonstram o uso do GWO em cenários nos quais a solução é representada por vetores de valores reais, como dimensões, pesos, parâmetros ou configurações.
+
+Além da otimização contínua, a literatura apresenta adaptações do GWO para outros tipos de problema. Surveys recentes indicam que o algoritmo foi explorado em versões binárias, multiobjetivo, híbridas e modificadas, ampliando seu uso para problemas de seleção de atributos, aprendizado de máquina, sistemas de energia, redes, escalonamento e engenharia~\cite{sharma2022survey}. Essas variantes surgem porque muitos problemas reais não podem ser representados apenas como variáveis contínuas simples.
+
+Na área de aprendizado de máquina, o GWO pode ser empregado para selecionar atributos, ajustar hiperparâmetros ou otimizar pesos de modelos. Em seleção de atributos, por exemplo, cada solução representa um subconjunto de variáveis escolhido para treinar um classificador. O objetivo é reduzir dimensionalidade e manter ou melhorar o desempenho preditivo. Nesse caso, o GWO atua como mecanismo de busca sobre combinações possíveis de atributos.
+
+Na Engenharia, o GWO é aplicado em problemas de projeto, dimensionamento e ajuste de sistemas. Problemas desse tipo frequentemente envolvem restrições e múltiplas variáveis interdependentes. Um exemplo típico é o projeto de componentes estruturais, em que se deseja minimizar custo ou peso respeitando limites de resistência e segurança. A utilização de metaheurísticas nesse contexto é adequada porque a função objetivo pode ser complexa e apresentar diversas soluções candidatas.
+
+Em sistemas de energia, o GWO pode ser utilizado para despacho econômico, alocação de recursos, controle de potência e otimização de sistemas renováveis. Em redes e sistemas computacionais, pode apoiar roteamento, escalonamento de tarefas e alocação de recursos. Em todos esses casos, o papel da metaheurística é procurar uma configuração de boa qualidade dentro de um conjunto grande de possibilidades.
+
+A Tabela~\ref{tab:areas} resume áreas de pesquisa e exemplos de uso do GWO.
+
+\begin{table}[H]
+\centering
+\caption{Áreas de pesquisa e exemplos de uso do GWO.}
+\label{tab:areas}
+\begin{tabular}{|p{0.22\textwidth}|p{0.31\textwidth}|p{0.35\textwidth}|}
+\hline
+\textbf{Área de pesquisa} & \textbf{Uso típico do GWO} & \textbf{Exemplo de problema}\\
+\hline
+Engenharia & Otimização de projeto e dimensionamento & Reduzir peso ou custo de uma estrutura respeitando restrições\\
+\hline
+Aprendizado de máquina & Seleção de atributos e ajuste de hiperparâmetros & Escolher variáveis relevantes para classificação\\
+\hline
+Sistemas de energia & Otimização operacional & Minimizar custo de geração ou perdas em redes elétricas\\
+\hline
+Redes de computadores & Roteamento e alocação de recursos & Encontrar rotas ou distribuir tarefas com menor custo\\
+\hline
+Computação científica & Minimização de funções & Buscar mínimo global em funções multimodais\\
+\hline
+Escalonamento & Organização de tarefas & Minimizar tempo total de execução em máquinas ou processadores\\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Problemas resolvidos com GWO}
+
+Os problemas resolvidos com GWO geralmente compartilham uma característica: possuem muitas combinações possíveis e uma função objetivo que permite avaliar a qualidade de cada solução. Em otimização contínua, a solução é um vetor de números reais. Em otimização discreta ou binária, a solução pode ser uma sequência de decisões, como selecionar ou não selecionar determinado atributo. Em otimização multiobjetivo, busca-se equilibrar mais de um critério, como custo e desempenho.
+
+Um primeiro grupo de problemas é formado por funções matemáticas de benchmark. Elas são utilizadas para testar o comportamento do algoritmo em cenários controlados, permitindo avaliar convergência, precisão e capacidade de escapar de ótimos locais. Embora esses problemas nem sempre representem aplicações reais, eles são importantes porque fornecem uma base comum de comparação entre metaheurísticas.
+
+Um segundo grupo envolve problemas de projeto de engenharia. Nesses casos, a função objetivo pode representar custo, peso, área, consumo de material ou eficiência. As restrições podem envolver limites físicos, normas técnicas, resistência mecânica ou desempenho mínimo. O artigo original do GWO inclui esse tipo de avaliação para demonstrar a aplicabilidade do algoritmo fora de funções puramente matemáticas~\cite{mirjalili2014gwo}.
+
+Um terceiro grupo está relacionado à Ciência de Dados e ao aprendizado de máquina. Em seleção de atributos, por exemplo, a busca por todos os subconjuntos possíveis pode ser inviável quando há muitas variáveis. O GWO pode ser adaptado para representar cada subconjunto como uma solução candidata e avaliar sua qualidade com base no desempenho de um classificador. Dessa forma, a metaheurística atua como ferramenta de busca em um problema combinatório.
+
+Um quarto grupo envolve problemas de alocação e escalonamento. Esses problemas aparecem quando é necessário distribuir recursos limitados, organizar tarefas ou definir sequências de execução. Embora o GWO original tenha sido proposto para otimização contínua, adaptações discretas permitem aplicar a lógica da matilha a problemas dessa natureza. Nesses casos, o desafio principal é adaptar a representação das posições para decisões discretas.
+
+\section{Exemplo Prático de Aplicação}
+\label{sec:exemplo}
+
+Para ilustrar o funcionamento do GWO, considera-se um problema simples de minimização da função esfera em duas variáveis:
+
+\begin{equation}
+f(x,y) = x^2 + y^2
+\label{eq:esfera}
+\end{equation}
+
+O objetivo é encontrar os valores de $x$ e $y$ que minimizam a função. A solução ótima conhecida é $x = 0$ e $y = 0$, com valor $f(0,0) = 0$. Embora esse problema seja simples e possa ser resolvido analiticamente, ele é útil como exemplo didático porque permite visualizar a lógica de busca do GWO.
+
+Inicialmente, cada lobo representa uma solução candidata, isto é, um par de valores $(x,y)$. Suponha uma população inicial com cinco lobos gerados aleatoriamente no intervalo de $-10$ a $10$. Cada lobo é avaliado substituindo seus valores na função objetivo. O lobo com menor valor de $f(x,y)$ torna-se alfa; o segundo melhor torna-se beta; o terceiro melhor torna-se delta; os demais são omegas.
+
+A Tabela~\ref{tab:populacao} apresenta um exemplo simplificado de população inicial.
+
+\begin{table}[H]
+\centering
+\caption{Exemplo de população inicial para minimização da função esfera.}
+\label{tab:populacao}
+\begin{tabular}{|c|r|r|r|c|}
+\hline
+\textbf{Lobo} & \textbf{$x$} & \textbf{$y$} & \textbf{$f(x,y)$} & \textbf{Papel inicial}\\
+\hline
+L1 & 6 & -4 & 52 & omega\\
+\hline
+L2 & 2 & 1 & 5 & alfa\\
+\hline
+L3 & -3 & 2 & 13 & beta\\
+\hline
+L4 & 5 & 5 & 50 & omega\\
+\hline
+L5 & -1 & -4 & 17 & delta\\
+\hline
+\end{tabular}
+\end{table}
+
+Nesse exemplo, o lobo L2 é alfa porque possui o menor valor da função objetivo. L3 e L5 são beta e delta, respectivamente. Os lobos L1 e L4, classificados como omega, atualizariam suas posições considerando os três líderes. Ao longo das iterações, espera-se que os valores de $x$ e $y$ se aproximem de zero, reduzindo progressivamente o valor da função.
+
+Esse exemplo demonstra a lógica central da metaheurística. O GWO não precisa conhecer previamente a solução ótima. Ele utiliza as melhores soluções encontradas em cada iteração para orientar a busca das demais soluções. Em problemas reais, a função objetivo pode representar custo, erro, distância, consumo de energia, tempo de execução ou qualquer medida que se deseje minimizar ou maximizar.
+
+\subsection{Interpretação passo a passo}
+
+Na primeira iteração, a população ainda está espalhada no espaço de busca. O lobo L2, por estar mais próximo da origem, apresenta o melhor valor da função e assume a liderança como alfa. O lobo L3 torna-se beta e o lobo L5 torna-se delta. Esses três indivíduos não são necessariamente a solução ótima, mas representam as melhores informações disponíveis naquele momento.
+
+Em seguida, os lobos omega atualizam suas posições. O lobo L1, por exemplo, está distante da origem e possui valor de função igual a 52. Ao considerar as posições de L2, L3 e L5, sua nova posição tende a se deslocar para uma região mais próxima dos líderes. O mesmo ocorre com L4, cujo valor inicial é 50. Se o movimento for adequado, a próxima avaliação da função objetivo produzirá valores menores para esses lobos.
+
+Após a atualização, todos os lobos são avaliados novamente. Pode ocorrer de um antigo omega tornar-se alfa caso encontre uma solução melhor que a anterior. Essa possibilidade é importante porque a hierarquia da matilha não é fixa. A liderança muda conforme a qualidade das soluções muda. Assim, o algoritmo combina competição e cooperação: os lobos competem pela melhor posição, mas a população inteira utiliza os líderes para orientar a busca.
+
+Após várias iterações, a população tende a se concentrar perto da origem. Nesse momento, a etapa de explotação torna-se dominante. Os movimentos ficam menores e o algoritmo passa a refinar as posições encontradas. Em um problema simples como a função esfera, a convergência esperada é direta. Em problemas mais complexos, com muitos ótimos locais, o desempenho depende da capacidade do algoritmo de manter diversidade suficiente durante as primeiras iterações.
+
+\subsection{Relação com um problema real}
+
+O mesmo raciocínio pode ser transferido para um problema prático de ajuste de parâmetros. Suponha que seja necessário configurar um sistema com dois parâmetros, $x$ e $y$, para minimizar o tempo de execução de um processo. Cada lobo representaria uma configuração possível desses parâmetros. A função objetivo mediria o tempo de execução obtido por cada configuração. O alfa, o beta e o delta seriam as três configurações com menor tempo observado.
+
+Nesse cenário, o GWO não estaria procurando a origem de uma função matemática, mas uma configuração eficiente para o sistema. A cada iteração, novas configurações seriam testadas com base nas melhores configurações anteriores. Esse tipo de aplicação mostra por que metaheurísticas são úteis: mesmo quando não há uma fórmula simples para encontrar a melhor configuração, é possível avaliar soluções candidatas e guiar a busca por melhoria progressiva.
+
+Para uma disciplina de Pesquisa e Ordenação, esse exemplo pode ser adaptado ao ajuste de parâmetros de algoritmos. Um caso possível seria escolher o tamanho de partição em um algoritmo híbrido que combina ordenação rápida com outro método para subvetores pequenos. A função objetivo poderia ser o tempo médio de execução em diferentes entradas. O GWO buscaria a combinação de parâmetros que reduz o tempo médio, respeitando os limites definidos pelo experimento.
+
+\section{Discussão}
+\label{sec:discussao}
+
+O GWO apresenta algumas vantagens importantes para fins didáticos e práticos. A primeira é a simplicidade conceitual, pois sua estrutura pode ser explicada a partir da analogia com a hierarquia de uma matilha. A segunda é a baixa quantidade de parâmetros, o que facilita a implementação inicial. A terceira é a flexibilidade, pois o algoritmo pode ser adaptado a diferentes tipos de problema por meio da alteração da representação da solução e da função objetivo.
+
+Apesar dessas vantagens, o GWO não deve ser apresentado como solução universal. Como ocorre com outras metaheurísticas, seu desempenho depende do problema, da função objetivo, dos parâmetros de execução, da representação das soluções e dos algoritmos usados como comparação. O Teorema No Free Lunch reforça que não existe algoritmo superior em todos os cenários possíveis~\cite{wolpert1997nfl}. Portanto, estudos sobre GWO devem incluir comparação com baselines adequados, como PSO, Differential Evolution e outros métodos relevantes.
+
+Outro ponto crítico é a avaliação experimental. Para afirmar que o GWO é eficiente em determinado problema, é necessário definir métricas, quantidade de execuções, critérios de parada e testes estatísticos. Como metaheurísticas envolvem aleatoriedade, uma única execução não é suficiente para demonstrar desempenho. O ideal é realizar múltiplas execuções e apresentar média, desvio padrão e comparação estatística.
+
+Também é necessário observar que muitas variantes de GWO surgem para resolver limitações específicas. Algumas modificações buscam aumentar diversidade populacional; outras tentam reduzir convergência prematura; outras adaptam o algoritmo para problemas discretos ou multiobjetivo. A existência dessas variantes mostra que o GWO é uma base útil, mas que pode exigir ajustes dependendo da aplicação.
+
+Em comparação com outras metaheurísticas, o GWO se destaca pela estrutura de liderança baseada em três melhores soluções. O PSO utiliza partículas que se movimentam com base na própria experiência e na experiência coletiva do enxame \cite{kennedy1995pso}. A Differential Evolution, por sua vez, utiliza operações de mutação e recombinação sobre vetores de soluções para explorar o espaço de busca \cite{storn1997de}. O GWO diferencia-se por empregar a metáfora de cerco e caça, com atualização orientada por alfa, beta e delta. Essa diferença conceitual torna o algoritmo simples de explicar e implementar, embora não garanta superioridade geral.
+
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este artigo apresentou uma visão introdutória sobre o Grey Wolf Optimizer, metaheurística criada por Mirjalili, Mirjalili e Lewis em 2014 a partir da observação da hierarquia social e do comportamento de caça dos lobos cinzentos. O GWO tem como objetivo principal resolver problemas de otimização por meio de uma população de soluções candidatas orientada pelos melhores indivíduos encontrados durante a busca.
+
+O principal uso do GWO está em problemas de otimização contínua, embora a literatura apresente variantes para problemas discretos, binários e multiobjetivo. A metaheurística é aplicada em áreas como Engenharia, Computação, aprendizado de máquina, sistemas de energia, redes, escalonamento e seleção de atributos. Entre os problemas que pode resolver estão minimização de funções, ajuste de parâmetros, projeto de componentes, seleção de variáveis e alocação de recursos.
+
+O exemplo prático apresentado demonstrou a aplicação do GWO na minimização de uma função simples, permitindo observar como os conceitos de alfa, beta, delta e omega orientam a busca. Embora simplificado, o exemplo evidencia a lógica central da metaheurística: utilizar as melhores soluções conhecidas para conduzir a população em direção a regiões promissoras do espaço de busca.
+
+Conclui-se que o GWO é uma metaheurística relevante por combinar simplicidade, inspiração bioinspirada e ampla aplicabilidade. No entanto, sua utilização deve ser acompanhada de avaliação experimental rigorosa, comparação com métodos de referência e análise crítica dos resultados. Como trabalho futuro, recomenda-se implementar o algoritmo em linguagem de programação e compará-lo com PSO ou Differential Evolution em funções de benchmark e em um problema relacionado à disciplina de Pesquisa e Ordenação.
+
+\bibliographystyle{sbc}
+\bibliography{referencias_gwo}
+
+\end{document}
