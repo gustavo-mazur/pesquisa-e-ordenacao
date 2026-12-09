@@ -23,7 +23,7 @@ build/
 *.log
 
 # ── Output (imagens e CSVs gerados) ──────────────────────────────────────────
-# Mantemos os CSVs simulados e imagens no repositório para referência
+# Mantemos os CSVs (medidos; o de 1,5M é extrapolado) e imagens no repositório
 # output/
 
 # ── IDEs ──────────────────────────────────────────────────────────────────────
